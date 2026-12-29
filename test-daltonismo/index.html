@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test per daltonismo</title>
+<meta name="claude:search" content="Test interattivo per il daltonismo in italiano, con tavole di puntini in stile Ishihara. Si legge il numero nascosto in 32 tavole che si adattano alle risposte, usando un tastierino. Alla fine mostra la sensibilità ai colori sui tre assi protan, deutan e tritan. Fondo nero neutro, tavola rotonda grande.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:#121212;color:#f2f2f2;font:17px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,48px) max(16px,4vw)}
+[hidden]{display:none!important}
+h1,h2{line-height:1.05;margin:0 0 16px;font-size:clamp(32px,5vw,50px);text-wrap:balance}
+h1:focus,h2:focus{outline:0}
+h3{margin:0 0 4px;font-size:19px}
+p{margin:0 0 16px;max-width:62ch}
+ul{margin:0 0 24px;padding-left:20px}li{margin-bottom:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+canvas{display:block;width:100%;max-width:min(100%,78vh);aspect-ratio:1;margin:auto}
+button{font:inherit;font-weight:700;color:#f2f2f2;background:#2c2c2c;border:0;border-radius:8px;min-height:48px;padding:8px 20px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#414141}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.go{background:#f2f2f2;color:#121212}.go:hover{background:#cfcfcf}
+.plain{background:none;text-decoration:underline;text-underline-offset:4px;padding-inline:8px;font-weight:400}
+#pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#pad button{font-size:26px;min-height:clamp(48px,9vh,76px)}
+#pad .none{grid-column:1/-1;font-size:18px;min-height:52px}
+.bar{height:6px;background:#2c2c2c;border-radius:3px;margin:0 0 20px}
+.bar i{display:block;height:100%;width:0;background:#f2f2f2;border-radius:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.sm{font-size:15px;color:#bdbdbd}
+#q{font-size:24px;font-weight:700;margin-bottom:12px}
+.axes{display:grid;gap:28px;margin:32px 0}
+.ax{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 32px;align-items:center}
+.ax p{margin:0}
+.track{position:relative;height:28px;background:#2c2c2c;border-radius:4px}
+.track i{position:absolute;inset:0 auto 0 0;background:#f2f2f2;border-radius:4px}
+.track b{position:absolute;top:-7px;bottom:-7px;width:4px;background:#ff7a2f;outline:2px solid #121212}
+.val{margin-top:10px!important}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 48px;border-top:1px solid #414141;padding-top:28px;margin-top:32px}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr);gap:16px}.ax{grid-template-columns:minmax(0,1fr)}
+canvas{max-width:min(100%,46vh)}#demo{max-width:26vh}#pad button{min-height:48px}}
+</style></head><body><main>
+
+<section id="intro"><div class="two">
+<canvas id="demo" role="img" aria-label="Tavola di esempio: un 6 arancione fatto di puntini su fondo blu"></canvas>
+<div><h1 tabindex="-1">Test per daltonismo</h1>
+<p>Leggi il numero nascosto tra i puntini. Sono 32 tavole, circa 3 minuti: si adattano alle tue risposte e diventano difficili per chiunque, quindi non vedere un numero è normale.</p>
+<ul><li>Disattiva Night Shift, True Tone, luce notturna e filtri colore.</li><li>Alza la luminosità ed evita riflessi sullo schermo.</li><li>Niente lenti colorate; tieni gli occhiali da vista.</li></ul>
+<button class="go" id="start">Inizia il test</button></div></div></section>
+
+<section id="test" hidden><div class="bar" id="prog" role="progressbar" aria-label="Avanzamento" aria-valuemin="0" aria-valuemax="32"><i></i></div>
+<div class="two"><canvas id="plate" role="img" aria-label="Tavola di puntini con un numero nascosto"></canvas>
+<div><p id="q" aria-live="polite">Che numero vedi?</p><div id="pad"></div>
+<div class="row" style="justify-content:space-between;margin-top:8px"><span class="sm" id="count"></span><button class="plain" id="undo">Annulla ultima</button></div></div></div></section>
+
+<section id="result" hidden><h2 tabindex="-1" id="verdict"></h2><p id="explain"></p>
+<div class="axes" id="axes"></div>
+<p class="sm">Barra più lunga: serve più colore per distinguere il numero. La tacca arancione è il limite indicativo usato qui. Scala logaritmica.</p>
+<div class="row"><button class="go" id="again">Rifai il test</button><button id="copy">Copia risultato</button></div>
+<div class="notes"><div><h3>Quanto fidarsi</h3><p>È uno screening, non una diagnosi: gli schermi non calibrati alterano i colori. Se il risultato è anomalo, ripetilo su un altro schermo e poi parlane con un oculista.</p></div>
+<div><h3>Quando non aspettare</h3><p>Se la percezione dei colori è cambiata di recente, o in un occhio solo, fatti visitare presto: il daltonismo congenito non compare all'improvviso.</p></div></div></section>
+</main>
+<script>
+/* CORE: colorimetria e stima delle soglie, senza DOM */
+// Distanze in CIE 1976 u'v'. Ogni asse va dal grigio D65 lungo la linea di confusione, a luminanza costante.
+const W=[.1978,.4683], YMIN=.06, YMAX=.16, LOW=.002;
+const AX={
+  p:{name:'Rossi (protan)',cone:'Coni L, sensibili alle onde lunghe',cop:[.658,.501],s:1,lim:.010},
+  d:{name:'Verdi (deutan)',cone:'Coni M, sensibili alle onde medie',cop:[-1.217,.783],s:1,lim:.010},
+  t:{name:'Blu (tritan)',cone:'Coni S, sensibili alle onde corte',cop:[.257,0],s:1,lim:.015}};
+function lin(u,v,Y){ // u'v'Y -> sRGB lineare
+  const X=Y*9*u/(4*v), Z=Y*(12-3*u-20*v)/(4*v);
+  return [3.2406*X-1.5372*Y-.4986*Z, -.9689*X+1.8758*Y+.0415*Z, .0557*X-.204*Y+1.057*Z];
+}
+const at=(k,d)=>{const a=AX[k],x=a.cop[0]-W[0],y=a.cop[1]-W[1],n=Math.hypot(x,y);return [W[0]+a.s*d*x/n,W[1]+a.s*d*y/n]};
+const enc=c=>Math.round(255*(c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055));
+for(const k in AX){ // massima distanza riproducibile dallo schermo a ogni luminanza usata
+  let d=.001;
+  while(d<.11&&[YMIN,YMAX].every(Y=>lin(...at(k,d),Y).every(c=>c>=0&&c<=1)))d+=.0005;
+  AX[k].cap=d-.0005;
+}
+const GRID=Array.from({length:90},(_,i)=>LOW*Math.exp(i/89*Math.log(130)));
+const psi=(x,t)=>.05+.92*(1-Math.exp(-((x/t)**3)));
+function estimate(tr){ // media a posteriori della soglia, in scala logaritmica
+  let s=0,m=0;
+  for(const t of GRID){let w=1;for(const r of tr){const p=psi(r.x,t);w*=r.ok?p:1-p}s+=w;m+=w*Math.log(t)}
+  return Math.exp(m/s);
+}
+const nextX=(k,tr)=>tr.length?Math.min(AX[k].cap,Math.max(LOW,estimate(tr))):Math.min(AX[k].cap,.05);
+function judge(e,ctrlOk){
+  const r={p:e.p/AX.p.lim,d:e.d/AX.d.lim,t:e.t/AX.t.lim}, rg=Math.max(r.p,r.d);
+  if(!ctrlOk)return['Risultato non attendibile','Hai sbagliato una tavola di controllo, leggibile anche da chi è daltonico. Controlla luminosità e distanza dallo schermo, poi riprova.'];
+  if(rg>2&&r.t>2)return['Difficoltà su tutti i colori','È un quadro raro: più spesso dipende da un filtro colore attivo, da poca luminosità o da risposte frettolose. Controlla lo schermo e ripeti il test.'];
+  if(rg>2){
+    const q=e.p/e.d, kind=q>1.5?'Il profilo somiglia di più al tipo protan (coni L, rossi).':q<1/1.5?'Il profilo somiglia di più al tipo deutan (coni M, verdi), il più comune.':'Il test non distingue se siano coinvolti i coni L o i coni M.';
+    return['Possibile daltonismo rosso-verde',kind+' Rossi, verdi, marroni e arancioni possono risultare simili tra loro.'];
+  }
+  if(r.t>2)return['Possibile difficoltà blu-giallo','Il profilo tritan è raro dalla nascita. Può dipendere dallo schermo o dalla luce notturna, oppure essere acquisito: ripeti il test e, se si conferma, fai una visita.'];
+  if(rg>1||r.t>1)return['Risultato al limite','Almeno una soglia supera di poco il riferimento. Può dipendere dallo schermo o dalla stanchezza: ripeti il test in condizioni migliori.'];
+  return['Nessun segno di daltonismo','Le tue soglie rientrano nel riferimento su tutti e tre gli assi.'];
+}
+/* FINE CORE */
+{
+const $=i=>document.getElementById(i), DIG=[2,4,5,6,7,9], N=10, TOTAL=N*3+2;
+const pick=a=>a[Math.random()*a.length|0];
+let S={view:'intro',order:[],trials:[],cur:null}, lock=0;
+
+function draw(cv,digit,colour){
+  const n=900,R=n/2;cv.width=cv.height=n;
+  const m=document.createElement('canvas');m.width=m.height=n;
+  const c=m.getContext('2d',{willReadFrequently:true});
+  c.font=`900 ${n*.74}px Arial,Helvetica,sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';
+  const b=c.measureText(digit);
+  c.fillText(digit,R,R+(b.actualBoundingBoxAscent-b.actualBoundingBoxDescent)/2);
+  const px=c.getImageData(0,0,n,n).data,g=cv.getContext('2d'),dots=[],cell=48,G={};
+  for(let i=0;i<26000;i++){
+    const r=i<1500?21-Math.random()*5:i<7000?15-Math.random()*4:10-Math.random()*4;
+    const a=Math.random()*6.2832,q=Math.sqrt(Math.random())*(R-r-2),x=R+q*Math.cos(a),y=R+q*Math.sin(a),cx=x/cell|0,cy=y/cell|0;
+    let ok=true;
+    for(let u=cx-1;u<=cx+1&&ok;u++)for(let v=cy-1;v<=cy+1&&ok;v++)for(const o of G[u+','+v]||[])if((o[0]-x)**2+(o[1]-y)**2<(o[2]+r+1.5)**2){ok=false;break}
+    if(!ok)continue;
+    (G[cx+','+cy]??=[]).push([x,y,r]);dots.push([x,y,r]);
+  }
+  for(const[x,y,r]of dots){
+    const rgb=colour(px[((y|0)*n+(x|0))*4+3]>127).map(v=>enc(Math.min(1,Math.max(0,v))));
+    g.fillStyle=`rgb(${rgb})`;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  }
+}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function plate(){
+  const{k,x,digit}=S.cur;
+  draw($('plate'),digit,inside=>k==='c'
+    ?lin(...W,inside?rnd(.45,.65):rnd(.05,.12))
+    :lin(...(inside?at(k,x):W),rnd(YMIN,YMAX)));
+}
+function begin(){
+  const o=[];for(let i=0;i<N;i++)o.push(...['p','d','t'].sort(()=>Math.random()-.5));
+  o.splice(15,0,'c');o.unshift('c');
+  S={view:'test',order:o,trials:[],cur:null};next();
+}
+function next(){
+  if(S.trials.length>=TOTAL){S.view='result';S.cur=null;return show(true)}
+  const k=S.order[S.trials.length],last=S.trials.at(-1)?.digit;
+  S.cur={k,digit:pick(DIG.filter(d=>d!==last)),x:k==='c'?0:nextX(k,S.trials.filter(t=>t.k===k))};
+  show(S.trials.length===0);
+}
+function answer(v){
+  if(S.view!=='test'||performance.now()<lock)return;
+  lock=performance.now()+250; // evita i doppi tocchi
+  S.trials.push({...S.cur,ok:v===S.cur.digit});next();
+}
+function undo(){if(S.view!=='test'||!S.trials.length)return;const{ok,...c}=S.trials.pop();S.cur=c;show()}
+const results=()=>{const e={};for(const k in AX)e[k]=estimate(S.trials.filter(t=>t.k===k));return[e,judge(e,S.trials.filter(t=>t.k==='c').every(t=>t.ok))]};
+const value=(k,e)=>e>=AX[k].cap?`oltre ${Math.round(AX[k].cap*1e4)}`:String(Math.round(e*1e4));
+function show(focus){
+  for(const v of['intro','test','result'])$(v).hidden=S.view!==v;
+  if(S.view==='test'){
+    const n=S.trials.length;
+    $('prog').firstElementChild.style.width=n/TOTAL*100+'%';$('prog').setAttribute('aria-valuenow',n);
+    $('count').textContent=`Tavola ${n+1} di ${TOTAL}`;$('undo').style.visibility=n?'':'hidden';
+    plate();
+  }
+  if(S.view==='result'){
+    const[e,[h,t]]=results(),pos=(x,k)=>Math.max(2,Math.min(100,Math.log(x/LOW)/Math.log(AX[k].cap/LOW)*100));
+    $('verdict').textContent=h;$('explain').textContent=t;
+    $('axes').innerHTML=Object.keys(AX).map(k=>`<div class="ax"><div><h3>${AX[k].name}</h3><p class="sm">${AX[k].cone}</p></div><div><div class="track"><i style="width:${pos(e[k],k)}%"></i><b style="left:${pos(AX[k].lim,k)}%"></b></div><p class="sm val">Soglia ${value(k,e[k])}, limite ${AX[k].lim*1e4}</p></div></div>`).join('');
+    $('copy').textContent='Copia risultato';
+  }
+  if(focus){scrollTo(0,0);(S.view==='result'?$('verdict'):$('q')).focus?.()}
+}
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-v="${d}">${d}</button>`).join('')+'<button class="none" data-v="0">Non lo vedo</button>';
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.v)});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||S.view!=='test')return;if(/^\d$/.test(e.key))answer(+e.key);else if(e.key==='Backspace'){e.preventDefault();undo()}});
+$('start').onclick=$('again').onclick=begin;$('undo').onclick=undo;
+$('copy').onclick=async()=>{
+  const[e,[h]]=results();
+  try{await navigator.clipboard.writeText(`Test per daltonismo: ${h}. Soglie: `+Object.keys(AX).map(k=>`${AX[k].name} ${value(k,e[k])} (limite ${AX[k].lim*1e4})`).join(', ')+'. Screening, non diagnosi.');$('copy').textContent='Copiato'}
+  catch{$('copy').textContent='Copia non riuscita'}
+};
+draw($('demo'),6,i=>{const j=rnd(.75,1.25);return(i?[.95,.32,.04]:pick([[.02,.12,.22],[.03,.17,.27],[.015,.08,.18]])).map(c=>c*j)});
+const hot=window.claude?.hot, boot=d=>{if(d?.view){S=d;show()}};
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
